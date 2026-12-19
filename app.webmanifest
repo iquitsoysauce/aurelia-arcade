@@ -1,0 +1,17 @@
+{
+  "name": "Aurelia Arcade · 四季金輪",
+  "short_name": "Aurelia",
+  "lang": "zh-HK",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10070d",
+  "theme_color": "#10070d",
+  "icons": [
+    {
+      "src": "./m00.png",
+      "sizes": "300x300",
+      "type": "image/png"
+    }
+  ]
+}
