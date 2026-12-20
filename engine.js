@@ -2,7 +2,7 @@
 const pct=x=>Number((x*100).toFixed(3))+'%';
 const rates=Object.freeze({split:0.15,red:0.005,heart:0.012});
 const games=[
- {name:'Golden Grove',bg:'grove',color:'#6c070e',dark:'#20030b',tile:'金樹',bonus:'GOLDEN HARVEST',desc:'由零開始。下盤每轉抽樹，分數加到上盤對應格，重複命中可加分或將原分乘 2 或 3，最後先加總。最右一列每局有一個罕有格，中咗即得 GRAND。右下角有機會出 MINI、MAJOR 或 MAXI，大樹機會更高。',free:'揀 5 局高機會 WILD 或 10 局普通機會 WILD。再中 3 粒星可再揀一次。'},
+ {name:'Golden Grove',bg:'grove',color:'#6c070e',dark:'#20030b',tile:'金樹',bonus:'GOLDEN HARVEST',desc:'由零開始。下盤每棵金樹加分到上盤對應格，普通樹重複命中有機會將原分乘 2 或 3。相鄰金樹各自計分。跨格大樹只抽一次，每格都加同一分值。覆蓋範圍內嘅上盤格全部有分，先有機會各自乘同一個倍數（×2、×3 或 ×5）。左下角有機會中 MINI，大樹另有低機會中 MAJOR 或 MAXI。大樹抽中獎項，覆蓋每格都加獎池欄顯示嘅分數。最右一列有一個罕有格，中咗即得 GRAND。最後先加總。',free:'揀 5 局高機會 WILD 或 10 局普通機會 WILD。再中 3 粒星可再揀一次。'},
  {name:'Bull Blaze',bg:'mesa',color:'#78330b',dark:'#200e09',tile:'紅牛',bonus:'THUNDER RUN',desc:'紅牛用單盤。新牛收完舊幣，原格就會變成金幣數字，留低畀下一轉收集。起手牛唔計收集次數。每隻新牛收一次轉動前所有舊牛嘅分數，同轉中兩隻就收兩次。普通幣 0.8 至 20 倍，由起手到完場最多一隻藍色鑽石牛，中過唔會再出。鑽石牛不顯示面額，收集時當 1 倍。三轉無新牛就收起手總值。鑽石牛要喺之後另一轉畀新牛收集先開第二階段，同轉唔會互收。格數計晒起手後所有新牛，首次開中間 5 格，之後每次多 1 格，依次加第 2 至 4 列上、下格，最多 11 格。第二階段只轉數字同空格，每格 10 至 100 倍，右端格中獎先揭曉額外獎勵。',free:'4 局，每局加一對上下相連嘅紅牛或 WILD。再中 1、2、3 粒或以上星，分別加 1、2、4 局。'},
  {name:'Panther Moon',bg:'jungle',color:'#035753',dark:'#01141d',tile:'黑豹',bonus:'MOON HUNT',desc:'每隻豹獨立抽普通分裂（15%）或紅豹（0.5%）。同一轉全盤最多一隻分裂，紅豹優先，分出紅豹即入場。由 0 枚金幣開始。中央同外圍一齊轉，中央數字派畀每個新格。如果今轉外圍冇新豹，中央數字會鎖住，派完先喺下一轉再抽。中央黑豹會等到同轉或之後有新格，先收集所有舊分。收集完即刻開三格，等你撳 SPIN 先轉。三格各自抽 5 至 60 倍注碼，三個數字相加後派畀每個已中位置，唔會扣重轉次數。可重複收集，填滿外圍 14 格得 GRAND。',free:'6 局。中間三列有機會揭開額外黑豹或 WILD。再中 3 粒星加 6 局。'},
  {name:'Ruby Hearts',bg:'palace',color:'#7c1247',dark:'#230421',tile:'紅心',bonus:'HEART BLOOM',desc:'每粒心獨立有 1.2% 機會直接入場，6 粒或以上必入。由 0 粒心開始。右邊四輪停晒先揭分，左邊每個未開嘅格每轉獨立有 12% 機會開出加成。左邊同一橫行嘅倍數或獎項會套用喺今轉每粒新心。倍數乘今次分值，獎項就加相應分數。逐格加上上盤，完場先加總。填滿 12 格得 GRAND。',free:'5 局。中間三列新出現嘅 WILD 會一直鎖住，每個加送 1 局。'}
@@ -164,7 +164,7 @@ const blueOrder=[1,4,7,10,13,3,5,6,8,9,11];
 const diamondSlots=n=>blueOrder.slice(0,5+Math.min(6,Math.max(0,n-1)));
 function blankTurn(b){
  b.lit=[];b.notes=[];b.boost={};b.face={};b.labels={};b.added={};b.rewards={};
- b.collect=0;b.collected=0;b.roll=[];b.targets=[];b.tree=[];b.newRows=[];b.focus=false
+ b.collect=0;b.collected=0;b.roll=[];b.targets=[];b.tree=[];b.giant=null;b.newRows=[];b.focus=false
 }
 function startBonus(g,bet,a,pool=basePool,unit=1){
  const b={version:3,g,bet,unit,left:3,v:Array(g===3?12:15).fill(0),bank:0,stage:0,diamondAt:-1,hitTurns:0,charges:0,blueUnlocked:false,
@@ -189,31 +189,51 @@ const tally=b=>(b.g===0||b.g===3)?0:b.g===1&&!b.stage?b.bank+sum(Object.values(b
 // Before the first new symbol, allow blanks on about one spin in five.
 // The GRAND gates keep their own independent probabilities.
 const openingRate=n=>n>0?1-Math.pow(.20,1/n):0;
+const miniCorner=2; // column-major: leftmost reel, bottom stop
+function treeFootprint(hit,gate){
+ // Select a full rectangle containing a natural hit. Adjacent singles never merge on their own.
+ const [w,h]=[[2,2],[2,2],[3,2],[3,3],[4,3]][rand(5)];
+ const options=[];
+ for(let x=0;x<=5-w;x++)for(let y=0;y<=3-h;y++){
+  const ids=arr(w*h,j=>(x+Math.floor(j/h))*3+y+j%h);
+  if(!ids.includes(gate)&&ids.some(i=>hit.has(i)))options.push({x,y,w,h,ids})
+ }
+ return options.length?options[rand(options.length)]:null
+}
+function treeAward(b,ids){
+ // One draw for the entire footprint, before any values on the upper board change.
+ const tier=weighted([[.003,'MAXI'],[.018,'MAJOR'],[1,'']])||
+  (ids.includes(miniCorner)&&Math.random()<.40?'MINI':'');
+ const mult=!tier&&ids.every(i=>b.v[i]>0)?weighted([[.135,2],[.19,3],[.20,5],[1,0]]):0;
+ const amount=mult?0:tier?awards[0][tier]*b.bet:prize(b);
+ return {tier,mult,amount}
+}
 function grove(b){
  const hit=new Set(),rate=b.v.some(Boolean)?.105:openingRate(14);
  b.v.forEach((v,i)=>{if(i!==b.gate&&Math.random()<(v?.093:rate))hit.add(i)});
- if(hit.size&&Math.random()<.17){
-  const [w,h]=[[2,2],[2,2],[3,2],[3,3],[4,3]][rand(5)];
-  const k=[...hit][0],x=Math.min(5-w,k/3|0),y=Math.min(3-h,k%3);
-  for(let c=x;c<x+w;c++)for(let r=y;r<y+h;r++){
-   const i=c*3+r;if(i!==b.gate){hit.add(i);b.tree.push(i)}
-  }
-  b.notes.push('巨型金樹')
+ const block=hit.size&&Math.random()<.17?treeFootprint(hit,b.gate):null;
+ if(block){
+  const {x,y,w,h,ids}=block;
+  b.tree=ids;
+  b.giant={x,y,w,h,...treeAward(b,ids)};
+  for(const i of ids)hit.add(i);
+  b.notes.push('巨型金樹'+(b.giant.tier?' '+b.giant.tier:b.giant.mult?' ×'+b.giant.mult:''))
  }
- // Even the footprint of a large tree cannot bypass this independent gate.
+ // The hidden GRAND stop is always independent, even next to a giant tree.
  if(!b.v[b.gate]&&Math.random()<.00008){hit.add(b.gate);jackpot(b,'GRAND')}
  for(const i of hit){
   const prior=b.v[i],big=b.tree.includes(i);
-  const tier=i===14?weighted(big?[[.018,'MAXI'],[.10,'MAJOR'],[.59,'MINI'],[1,'']]:[[.002,'MAXI'],[.011,'MAJOR'],[.33,'MINI'],[1,'']]):'';
+  const tier=big?b.giant.tier:i===miniCorner&&Math.random()<.33?'MINI':'';
+  const mult=big?b.giant.mult:!tier&&prior&&Math.random()<.5?2+rand(2):0;
   b.lit.push(i);
-  if(tier&&i!==b.gate){
-   b.labels[i]=tier;b.face[i]=awards[0][tier]*b.bet;b.notes.push(tier)
-  }else if(prior&&Math.random()<.5){
-   const m=2+rand(2);b.boost[i]=m;b.face[i]=prior*(m-1)
-  }else b.face[i]=prize(b);
-  b.added[i]=b.face[i];b.v[i]+=b.added[i]
+  if(tier){b.labels[i]=tier;if(!big)b.notes.push(tier)}
+  if(mult)b.boost[i]=mult;
+  const amount=mult?prior*(mult-1):big?b.giant.amount:tier?awards[0][tier]*b.bet:prize(b);
+  b.face[i]=b.added[i]=amount;
+  b.v[i]+=amount
  }
 }
+
 function stampede(b){
  b.bank=b.bank||sum(b.v);b.stage=1;b.left=3;
  b.slots=diamondSlots(b.charges);b.v=Array(15).fill(0);

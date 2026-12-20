@@ -198,6 +198,8 @@ function featureTile(b,i,below){
  }else if(!below&&stored){
   cl='locked'+(got?' fresh':'')+(blue?' diamond':'');
   html=g===1?bullFace(b,i):face(!b.v[i]?null:b.v[i],b.labels[i]||'',!isStacked(b))
+ }else if(below&&b.giant&&b.tree.includes(i)){
+  cl='treePiece'
  }else if(below&&got){
   cl='fresh'+(blue?' diamond':'');html=dropFace(b,i,true)
  }
@@ -210,12 +212,30 @@ function dropFace(b,i,done=false){
  if(b.boost[i])return face('×'+b.boost[i]);
  return face(done?b.added[i]:b.face[i],b.labels[i]||'')
 }
+function crownPosition(t){
+ return 'left:'+t.x*20+'%;top:'+t.y*100/3+'%;width:'+t.w*20+'%;height:'+t.h*100/3+'%'
+}
+function crownContent(b){
+ const t=b.giant,txt=t.mult?'×'+t.mult:fmt(t.amount);
+ return img(0)+'<b style="font-size:'+fitValue(txt,Math.min(8,t.w*3.5),t.w*15)+'cqw">'+(t.tier?'<small>'+t.tier+'</small>':'')+txt+'</b>'
+}
+function crownPanel(b){
+ return b.giant?'<div class="groveCrown" style="'+crownPosition(b.giant)+'">'+crownContent(b)+'</div>':''
+}
+function turnLabel(b){
+ if(b.g!==0)return '本轉 '+b.lit.length+' 粒心';
+ if(!b.giant)return '本轉 '+b.lit.length+' 棵金樹';
+ const ordinary=b.lit.length-b.tree.length;
+ return '大樹 '+b.tree.length+' 格'+(ordinary?' ＋ '+ordinary+' 棵':'')
+}
+
+
 function grid(b,below=false){
  let tiles='';
  if(g===3)for(let r=0;r<3;r++){
   tiles+=below?'<div class="cell multi" data-row="'+r+'">'+badge(b.multi[r])+'</div>':'<div class="cell rowLegend">第 '+(r+1)+' 行</div>'
  }
- return '<div class="bonusGrid '+(below?'lower':'upper')+'">'+tiles+b.v.map((_,i)=>featureTile(b,i,below)).join('')+'</div>'
+ return '<div class="bonusGrid '+(below?'lower':'upper')+'">'+tiles+b.v.map((_,i)=>featureTile(b,i,below)).join('')+(below?crownPanel(b):'')+'</div>'
 }
 function isStacked(b){return b.g===0||b.g===3}
 function rotors(b){
@@ -235,7 +255,7 @@ function paintBonus(){
  reels.innerHTML=bar(detail,(g===0||g===3)?'逐格累積 · 完場結算':'累計 '+fmt(tally(b)))+
  (g===2&&b.roll.length===3?rotors(b):'')+grid(b)+
  (b.awaitDrums?'<div class="tripleLive drumPrompt">'+rotors(b)+'<span>撳 SPIN 轉三格</span></div>':'')+
- (isStacked(b)?bar('本轉 '+b.lit.length+' '+['棵金樹','隻牛','','粒心'][g],'新增 +'+fmt(current))+grid(b,true):'')
+ (isStacked(b)?bar(turnLabel(b),'新增 +'+fmt(current))+grid(b,true):'')
 }
 
 const delay=ms=>new Promise(r=>setTimeout(r,ms));

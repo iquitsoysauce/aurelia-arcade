@@ -150,6 +150,8 @@ async function linesShow(wins,n,trigger){
  }
 }
 function startTiles(b){
+ reels.querySelector('.groveCrown')?.remove();
+ reels.classList.toggle('quickFeature',fast);
  if(g===3)for(let r=0;r<3;r++)if(b.multi[r]===1){
   const el=rowBadge(r);el.classList.add('searching');
   el.innerHTML='<div><b>×2</b><b>×3</b><b>×5</b><b>×2</b></div>'
@@ -157,7 +159,7 @@ function startTiles(b){
  for(let i=0;i<b.v.length;i++){
   const el=isStacked(b)?lower(i):field(i);
   if(el.classList.contains('void')||g===1&&b.v[i]||g===2&&(b.coins.includes(i)||i===7&&(b.power||b.heldValue)))continue;
-  el.classList.remove('fresh','diamond','vacant');
+  el.classList.remove('fresh','diamond','vacant','treePiece');
   el.classList.add('rollingCell');
   const blank='<span class="rollBlank"></span>';
   const token=g===1&&b.stage?'':img(0);
@@ -170,6 +172,9 @@ function stopTile(el,b,i){
  if(g===2&&i===7){
   el.classList.toggle('holding',!!b.heldValue);el.innerHTML=centerFace(b);flare(el);pulse(el,'#86fff8');return
  }
+ if(b.giant&&b.tree.includes(i)){
+  el.classList.add('treePiece');el.innerHTML='';return
+ }
  if(b.lit.includes(i)){
   el.classList.remove('vacant');el.classList.add('fresh');
   if(g===1&&!b.stage&&b.diamondAt===i)el.classList.add('diamond');
@@ -179,22 +184,32 @@ function stopTile(el,b,i){
   el.classList.add('vacant');el.innerHTML='';
  }
 }
-async function landTiles(next){
- // The centre drum stays live until after the outer rails, unless it was held.
- for(let c=g===3?1:0;c<5;c++){
+// Pace stops by reel position, not by what landed. The final chance gets a longer coast.
+function featureDelays(id,lastChance){
+ const start=[850,850,990,900][id];
+ const gaps=id===3?[0,245,305,420]:[0,215,260,315,410];
+ return {start,gaps:gaps.map((n,k)=>n+(lastChance&&k===gaps.length-1?380:0)),centre:410}
+}
+async function landTiles(next,lastChance=false){
+ const pace=featureDelays(g,lastChance);
+ const first=g===3?1:0;
+ for(let c=first;c<5;c++){
+  await beat(pace.gaps[c-first]);
+
   let active=false;
   for(let r=0;r<3;r++){
    const i=(c-(g===3?1:0))*3+r;
    const el=isStacked(next)?lower(i):field(i);
    if(!el.classList.contains('rollingCell')||(g===2&&i===7))continue;
    active=true;stopTile(el,next,i);
-   if(next.lit.includes(i)){
+   if(next.lit.includes(i)&&!next.tree.includes(i)){
     tween(el.children[0],[{transform:'translateY(-96%)',filter:'blur(.15cqw)'},{offset:.56,transform:'translateY(5%)',filter:'brightness(1.55)'},{offset:.78,transform:'translateY(-3%)'},{transform:'none'}],215,r*15)
    }
   }
   if(active&&!skip)strike(c);
-  await beat(g===2?245:g===3?215:165)
+
  }
+ await beat(180);
  if(g===3){
   for(let r=0;r<3;r++){
    const el=rowBadge(r);
@@ -203,33 +218,40 @@ async function landTiles(next){
   }
  }
  if(g===2&&field(7).classList.contains('rollingCell')){
-  await beat(290);stopTile(field(7),next,7);if(!skip)strike(5)
+  await beat(pace.centre);stopTile(field(7),next,7);if(!skip)strike(5)
  }
  if(next.lit.length&&!skip)signature()
 }
 async function growCrown(next){
- const boxes=next.tree.map(i=>lower(i).getBoundingClientRect()),o=$('fx').getBoundingClientRect();
- const x=Math.min(...boxes.map(b=>b.x)),y=Math.min(...boxes.map(b=>b.y));
- const w=Math.max(...boxes.map(b=>b.x+b.width))-x,h=Math.max(...boxes.map(b=>b.y+b.height))-y;
+ const tile=document.createElement('div');
+ tile.className='groveCrown';
+ tile.setAttribute('style',crownPosition(next.giant));
+ tile.innerHTML=img(0);
+ lower(0).parentElement.append(tile);
  showStatus('巨型金樹　'+next.tree.length+' 格');
- const tree=effect('crown',img(0));
- Object.assign(tree.style,{inset:'auto',left:x-o.x+'px',top:y-o.y+'px',width:w+'px',height:h+'px'});
- animateFx(tree,[{transform:'scale(.28,.06)',opacity:.3},{offset:.38,transform:'scale(1.04,1.1)',opacity:1},{offset:.78,transform:'scale(1)',opacity:1},{transform:'scale(1.14)',opacity:0}],960);
- await beat(330);burst(tree,21);await beat(630);tree.remove()
+ tween(tile,[{transform:'scale(.46,.12)',opacity:.2},{offset:.7,transform:'scale(1.02,1.04)',opacity:1},{transform:'none'}],540);
+ await beat(440);burst(tile,18);
+ await beat(180);
+ tile.innerHTML=crownContent(next);
+ tween(tile.querySelector('b'),[{transform:'scale(.36)',opacity:0},{offset:.65,transform:'scale(1.16)',opacity:1},{transform:'none'}],320);
+ if(!skip)bell(5);
+ await beat(480)
 }
 async function moveUp(next){
  const ids=next.lit;
  if(!ids.length)return;
- if(g===0&&next.tree.length&&!skip&&!reduced.matches)await growCrown(next);
- // Hold the faces together, then turn them over on one beat.
+ const singles=next.giant?ids.filter(i=>!next.tree.includes(i)):ids;
+ if(next.giant)await growCrown(next);
+ // Each ordinary tree keeps its own reveal, even if its neighbours landed together.
  await beat(g===3?380:170);
- for(const i of ids){
+ for(const i of singles){
+
   const el=lower(i);
   pulse(el,g===3?'#ff88b0':'#ffce54');
   tween(el.children[0],[{filter:'brightness(1)'},{offset:.7,transform:'scale(1.11)',filter:'brightness(1.85)'},{transform:'scaleX(.06)',filter:'brightness(2.5)'}],215)
  }
  await beat(205);
- for(const i of ids){
+ for(const i of singles){
   const el=lower(i);el.innerHTML=dropFace(next,i);
   tween(el.children[0],[{transform:'scaleX(.08)',filter:'brightness(2)'},{offset:.62,transform:'scale(1.05)'},{transform:'none'}],255);
   burst(el,6)
@@ -250,7 +272,7 @@ async function moveUp(next){
  const order=ids.slice().sort((a,b)=>a%3-b%3||a-b);
  const gap=order.length>6?50:85;
  order.forEach((i,j)=>{
-  fly(lower(i),field(i),j*gap,fmt(next.added[i]),440);
+  fly(lower(i),field(i),j*gap,next.boost[i]?'×'+next.boost[i]:fmt(next.added[i]),440);
   pulse(field(i),g===3?'#ff95c2':'#ffe383',420,365+j*gap)
  });
  await beat(430);
@@ -320,9 +342,9 @@ async function pantherShow(old,next){
  if(next.roll.length===3){
   const overlay=drum(0).parentElement.parentElement;
   overlay.querySelector('span').remove();overlay.className='tripleLive';
-  spinDrums(next);await beat(875);
+  reels.classList.toggle('quickFeature',fast);spinDrums(next);await beat(1120);
   for(let k=0;k<3;k++){
-   const d=drum(k);d.textContent=fmt(next.roll[k]);d.setAttribute('style','font-size:'+fitValue(d.textContent,4.6,26)+'cqw');d.classList.add('settled');pulse(d,'#9dfff3');if(!skip)bell(2+k);await beat(310+k*65)
+   const d=drum(k);d.textContent=fmt(next.roll[k]);d.setAttribute('style','font-size:'+fitValue(d.textContent,4.6,26)+'cqw');d.classList.add('settled');pulse(d,'#9dfff3');if(!skip)bell(2+k);await beat(380+k*110)
   }
   origin=drum(3);origin.textContent=fmt(sum(next.roll));origin.setAttribute('style','font-size:'+fitValue(origin.textContent,4.6,26)+'cqw');flare(origin);
   showStatus(next.roll.map(fmt).join(' + ')+' = '+fmt(sum(next.roll)));await beat(480);
@@ -389,7 +411,7 @@ async function bonusSpin(b){
  b.left--;meter();showStatus('獎勵重轉中…');sweep(350,2800,.53,.13,0,true);
  startTiles(old);
  if(g===2&&drum(0))drum(0).parentElement.remove();
- await beat(g===2?820:g===3?705:650);await landTiles(next);
+ await beat(featureDelays(g,old.left===1).start);await landTiles(next,old.left===1);
  if(next.rewards.GRAND)await revealGrand(old,next);
  if(g===2)await pantherShow(old,next);
  else if(g===1)await collectBulls(old,next);
