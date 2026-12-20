@@ -34,13 +34,20 @@ function signature(){
  if(g===2){sweep(155,43,.62,.19);sweep(750,120,.7,.21,0,true);tone(293,.55,.04,.1,'triangle')}
  if(g===3){[0,.16].forEach(t=>sweep(158,56,.22,.2,t));tone(1046,.48,.05,.16)}
 }
+function featureTrack(b,progress){
+ const pots=potValues(g,b?b.bet:stake());
+ const heading=b?(b.stage?'DIAMOND RUN':game().bonus):'FREE GAMES';
+ const sub=progress||unitLabel(denom)+' / CR';
+ const amounts=['MAXI','MAJOR','MINI'].map(tier=>'<span class="tier'+tier+'"><em>'+tier+'</em><strong>'+cash(pots[tier])+'</strong></span>').join('');
+ const counter=b?'<small>剩餘 '+b.left+' 次</small><div class="lamps" aria-label="餘下 '+b.left+' 次重轉">'+arr(3,i=>'<i class="'+(b.left>i?'lit':'')+'">'+(i+1)+'</i>').join('')+'</div>':'<small>剩餘局數</small><b>'+free+'</b>';
+ return '<div class="roundTitle"><b>'+heading+'</b><small>'+sub+'</small></div><div class="roundPrizes">'+amounts+'</div><div class="roundLeft">'+counter+'</div>'
+}
+
 function meter(){
  const el=$('track'),b=bonus;
  el.hidden=!(b||freeTotal||free);$('pots').hidden=!el.hidden;
  const fg=freeTotal||free,progress=fg?'免費遊戲 '+Math.max(0,fg-free)+' / '+fg:'';
- el.innerHTML=el.hidden?'':'<div><b>'+(b?(b.stage?'DIAMOND RUN':game().bonus):'FREE GAMES')+'</b><small>'+(progress|| ('獎勵遊戲 · '+unitLabel(denom)+' / CR'))+'</small></div>'+
- (b?'<div class="lamps" aria-label="餘下 '+b.left+' 次重轉">'+arr(3,i=>'<i class="'+(b.left>i?'lit':'')+'">'+(i+1)+'</i>').join('')+'</div>':'')+
- '<div><small>'+(b?'剩餘重轉':'剩餘局數')+'</small><b>'+(b?b.left:free)+'</b></div>';
+ el.innerHTML=el.hidden?'':featureTrack(b,progress);
  document.body.dataset.game=g;
 }
 const duration=ms=>skip||reduced.matches?0:Math.round(ms*(fast?.35:1));
@@ -206,6 +213,9 @@ async function landTiles(next,lastChance=false){
     tween(el.children[0],[{transform:'translateY(-96%)',filter:'blur(.15cqw)'},{offset:.56,transform:'translateY(5%)',filter:'brightness(1.55)'},{offset:.78,transform:'translateY(-3%)'},{transform:'none'}],215,r*15)
    }
   }
+  if(next.giant&&c===next.giant.x+next.giant.w-1){
+   stopCrown();active=true
+  }
   if(active&&!skip)strike(c);
 
  }
@@ -222,16 +232,34 @@ async function landTiles(next,lastChance=false){
  }
  if(next.lit.length&&!skip)signature()
 }
-async function growCrown(next){
+// A giant occupies one spinning rectangle from the first frame. The face stays hidden until reveal.
+function startCrown(next){
+ const t=next.giant;
+ if(!t)return;
+ for(const i of next.tree){
+  const cell=lower(i);
+  cell.classList.remove('rollingCell','vacant','fresh');
+  cell.classList.add('treePiece');cell.innerHTML=''
+ }
  const tile=document.createElement('div');
- tile.className='groveCrown';
- tile.setAttribute('style',crownPosition(next.giant));
- tile.innerHTML=img(0);
+ tile.className='groveCrown rollingCrown';
+ tile.setAttribute('style',crownPosition(t));
+ tile.innerHTML='<div class="crownStrip">'+img(0)+img(0)+'</div><span class="treeSize">'+t.w+' × '+t.h+'</span>';
  lower(0).parentElement.append(tile);
- showStatus('巨型金樹　'+next.tree.length+' 格');
- tween(tile,[{transform:'scale(.46,.12)',opacity:.2},{offset:.7,transform:'scale(1.02,1.04)',opacity:1},{transform:'none'}],540);
- await beat(440);burst(tile,18);
- await beat(180);
+ showStatus('巨型金樹　'+t.w+' × '+t.h+'　共 '+next.tree.length+' 格')
+}
+function stopCrown(){
+ const tile=reels.querySelector('.rollingCrown');
+ tile.classList.remove('rollingCrown');
+ tile.innerHTML=img(0);
+ tween(tile.children[0],[{transform:'translateY(-64%)',filter:'blur(.2cqw)'},{offset:.63,transform:'translateY(6%)'},{transform:'none'}],270);
+ pulse(tile,'#ffd966',420)
+}
+async function growCrown(next){
+ const tile=reels.querySelector('.groveCrown');
+ await beat(245);burst(tile,18);
+ await beat(165);
+
  tile.innerHTML=crownContent(next);
  tween(tile.querySelector('b'),[{transform:'scale(.36)',opacity:0},{offset:.65,transform:'scale(1.16)',opacity:1},{transform:'none'}],320);
  if(!skip)bell(5);
@@ -409,7 +437,7 @@ async function revealGrand(old,next){
 async function bonusSpin(b){
  const old=structuredClone(b),next=structuredClone(b);advance(next);
  b.left--;meter();showStatus('獎勵重轉中…');sweep(350,2800,.53,.13,0,true);
- startTiles(old);
+ startTiles(old);startCrown(next);
  if(g===2&&drum(0))drum(0).parentElement.remove();
  await beat(featureDelays(g,old.left===1).start);await landTiles(next,old.left===1);
  if(next.rewards.GRAND)await revealGrand(old,next);

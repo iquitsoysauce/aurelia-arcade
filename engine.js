@@ -2,7 +2,7 @@
 const pct=x=>Number((x*100).toFixed(3))+'%';
 const rates=Object.freeze({split:0.15,red:0.005,heart:0.012});
 const games=[
- {name:'Golden Grove',bg:'grove',color:'#6c070e',dark:'#20030b',tile:'金樹',bonus:'GOLDEN HARVEST',desc:'由零開始。下盤每棵金樹加分到上盤對應格，普通樹重複命中有機會將原分乘 2 或 3。相鄰金樹各自計分。跨格大樹只抽一次，每格都加同一分值。覆蓋範圍內嘅上盤格全部有分，先有機會各自乘同一個倍數（×2、×3 或 ×5）。左下角有機會中 MINI，大樹另有低機會中 MAJOR 或 MAXI。大樹抽中獎項，覆蓋每格都加獎池欄顯示嘅分數。最右一列有一個罕有格，中咗即得 GRAND。最後先加總。',free:'揀 5 局高機會 WILD 或 10 局普通機會 WILD。再中 3 粒星可再揀一次。'},
+ {name:'Golden Grove',bg:'grove',color:'#6c070e',dark:'#20030b',tile:'金樹',bonus:'GOLDEN HARVEST',desc:'由零開始。下盤每棵金樹加分到上盤對應格，普通樹重複命中有機會將原分乘 2 或 3。相鄰金樹各自計分。大樹轉動時會佔 2×2、2×3、3×3 或 4×3 格（直輪數 × 每輪格數）。整棵樹只抽一次，每格都加同一分值。覆蓋範圍內嘅上盤格全部有分，先有機會各自乘同一個倍數（×2、×3 或 ×5）。普通樹只限左下角有機會中 MINI。大樹喺任何位置都可以出普通分數、MINI、MAJOR 或 MAXI（MINI 16%、MAJOR 1.5%、MAXI 0.3%）。大樹抽中獎項，覆蓋每格都加獎池欄顯示嘅分數。最右一列有一個罕有格，中咗即得 GRAND。最後先加總。',free:'揀 5 局高機會 WILD 或 10 局普通機會 WILD。再中 3 粒星可再揀一次。'},
  {name:'Bull Blaze',bg:'mesa',color:'#78330b',dark:'#200e09',tile:'紅牛',bonus:'THUNDER RUN',desc:'紅牛用單盤。新牛收完舊幣，原格就會變成金幣數字，留低畀下一轉收集。起手牛唔計收集次數。每隻新牛收一次轉動前所有舊牛嘅分數，同轉中兩隻就收兩次。普通幣 0.8 至 20 倍，由起手到完場最多一隻藍色鑽石牛，中過唔會再出。鑽石牛不顯示面額，收集時當 1 倍。三轉無新牛就收起手總值。鑽石牛要喺之後另一轉畀新牛收集先開第二階段，同轉唔會互收。格數計晒起手後所有新牛，首次開中間 5 格，之後每次多 1 格，依次加第 2 至 4 列上、下格，最多 11 格。第二階段只轉數字同空格，每格 10 至 100 倍，右端格中獎先揭曉額外獎勵。',free:'4 局，每局加一對上下相連嘅紅牛或 WILD。再中 1、2、3 粒或以上星，分別加 1、2、4 局。'},
  {name:'Panther Moon',bg:'jungle',color:'#035753',dark:'#01141d',tile:'黑豹',bonus:'MOON HUNT',desc:'每隻豹獨立抽普通分裂（15%）或紅豹（0.5%）。同一轉全盤最多一隻分裂，紅豹優先，分出紅豹即入場。由 0 枚金幣開始。中央同外圍一齊轉，中央數字派畀每個新格。如果今轉外圍冇新豹，中央數字會鎖住，派完先喺下一轉再抽。中央黑豹會等到同轉或之後有新格，先收集所有舊分。收集完即刻開三格，等你撳 SPIN 先轉。三格各自抽 5 至 60 倍注碼，三個數字相加後派畀每個已中位置，唔會扣重轉次數。可重複收集，填滿外圍 14 格得 GRAND。',free:'6 局。中間三列有機會揭開額外黑豹或 WILD。再中 3 粒星加 6 局。'},
  {name:'Ruby Hearts',bg:'palace',color:'#7c1247',dark:'#230421',tile:'紅心',bonus:'HEART BLOOM',desc:'每粒心獨立有 1.2% 機會直接入場，6 粒或以上必入。由 0 粒心開始。右邊四輪停晒先揭分，左邊每個未開嘅格每轉獨立有 12% 機會開出加成。左邊同一橫行嘅倍數或獎項會套用喺今轉每粒新心。倍數乘今次分值，獎項就加相應分數。逐格加上上盤，完場先加總。填滿 12 格得 GRAND。',free:'5 局。中間三列新出現嘅 WILD 會一直鎖住，每個加送 1 局。'}
@@ -192,7 +192,7 @@ const openingRate=n=>n>0?1-Math.pow(.20,1/n):0;
 const miniCorner=2; // column-major: leftmost reel, bottom stop
 function treeFootprint(hit,gate){
  // Select a full rectangle containing a natural hit. Adjacent singles never merge on their own.
- const [w,h]=[[2,2],[2,2],[3,2],[3,3],[4,3]][rand(5)];
+ const [w,h]=[[2,2],[2,2],[2,3],[3,3],[4,3]][rand(5)];
  const options=[];
  for(let x=0;x<=5-w;x++)for(let y=0;y<=3-h;y++){
   const ids=arr(w*h,j=>(x+Math.floor(j/h))*3+y+j%h);
@@ -202,8 +202,7 @@ function treeFootprint(hit,gate){
 }
 function treeAward(b,ids){
  // One draw for the entire footprint, before any values on the upper board change.
- const tier=weighted([[.003,'MAXI'],[.018,'MAJOR'],[1,'']])||
-  (ids.includes(miniCorner)&&Math.random()<.40?'MINI':'');
+ const tier=weighted([[.003,'MAXI'],[.018,'MAJOR'],[.178,'MINI'],[1,'']]);
  const mult=!tier&&ids.every(i=>b.v[i]>0)?weighted([[.135,2],[.19,3],[.20,5],[1,0]]):0;
  const amount=mult?0:tier?awards[0][tier]*b.bet:prize(b);
  return {tier,mult,amount}
