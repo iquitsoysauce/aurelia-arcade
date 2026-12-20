@@ -3,8 +3,8 @@ const pct=x=>Number((x*100).toFixed(3))+'%';
 const rates=Object.freeze({split:0.15,red:0.005,heart:0.012});
 const games=[
  {name:'Golden Grove',bg:'grove',color:'#6c070e',dark:'#20030b',tile:'金樹',bonus:'GOLDEN HARVEST',desc:'由零開始。下盤每轉抽樹，分數加到上盤對應格，重複命中可加分或將原分乘 2 或 3，最後先加總。最右一列每局有一個罕有格，中咗即得 GRAND。右下角有機會出 MINI、MAJOR 或 MAXI，大樹機會更高。',free:'揀 5 局高機會 WILD 或 10 局普通機會 WILD。再中 3 粒星可再揀一次。'},
- {name:'Bull Blaze',bg:'mesa',color:'#78330b',dark:'#200e09',tile:'紅牛',bonus:'THUNDER RUN',desc:'紅牛用單盤。新牛收完舊幣，原格就會變成金幣數字，留低畀下一轉收集。起手牛唔計收集次數。每隻新牛收一次轉動前所有舊牛嘅分數，同轉中兩隻就收兩次。普通幣 0.8 至 20 倍，由起手到完場最多一隻藍色鑽石牛，中過唔會再出。鑽石牛不顯示面額，收集時當 1 倍。三轉無新牛就收起手總值。鑽石牛要喺之後另一轉畀新牛收集先開第二階段，同轉唔會互收。格數計晒起手後所有新牛，首次開中間 5 格，之後每次多 1 格，依次加第 2 至 4 列上、下格，最多 11 格。第二階段只轉數字同空格，每格 10 至 100 倍，最右格另送 GRAND。第一階段滿格亦可中 GRAND。',free:'4 局，每局加一對上下相連嘅紅牛或 WILD。再中 1、2、3 粒或以上星，分別加 1、2、4 局。'},
- {name:'Panther Moon',bg:'jungle',color:'#035753',dark:'#01141d',tile:'黑豹',bonus:'MOON HUNT',desc:'每隻豹獨立有 15% 機會普通分裂，另有 0.5% 機會分出紅豹直接入場。由 0 枚金幣開始。中央同外圍一齊轉，中央數字派畀每個新格。如果今轉外圍冇新豹，中央數字會鎖住，派完先喺下一轉再抽。中央黑豹會等到同轉或之後有新格，先收集所有舊分。收集完即刻開三格，等你撳 SPIN 先轉。三個數字相加後派畀每個已中位置，唔會扣重轉次數。可重複收集，填滿外圍 14 格得 GRAND。',free:'6 局。中間三列有機會揭開額外黑豹或 WILD。再中 3 粒星加 6 局。'},
+ {name:'Bull Blaze',bg:'mesa',color:'#78330b',dark:'#200e09',tile:'紅牛',bonus:'THUNDER RUN',desc:'紅牛用單盤。新牛收完舊幣，原格就會變成金幣數字，留低畀下一轉收集。起手牛唔計收集次數。每隻新牛收一次轉動前所有舊牛嘅分數，同轉中兩隻就收兩次。普通幣 0.8 至 20 倍，由起手到完場最多一隻藍色鑽石牛，中過唔會再出。鑽石牛不顯示面額，收集時當 1 倍。三轉無新牛就收起手總值。鑽石牛要喺之後另一轉畀新牛收集先開第二階段，同轉唔會互收。格數計晒起手後所有新牛，首次開中間 5 格，之後每次多 1 格，依次加第 2 至 4 列上、下格，最多 11 格。第二階段只轉數字同空格，每格 10 至 100 倍，右端格中獎先揭曉額外獎勵。',free:'4 局，每局加一對上下相連嘅紅牛或 WILD。再中 1、2、3 粒或以上星，分別加 1、2、4 局。'},
+ {name:'Panther Moon',bg:'jungle',color:'#035753',dark:'#01141d',tile:'黑豹',bonus:'MOON HUNT',desc:'每隻豹獨立抽普通分裂（15%）或紅豹（0.5%）。同一轉全盤最多一隻分裂，紅豹優先，分出紅豹即入場。由 0 枚金幣開始。中央同外圍一齊轉，中央數字派畀每個新格。如果今轉外圍冇新豹，中央數字會鎖住，派完先喺下一轉再抽。中央黑豹會等到同轉或之後有新格，先收集所有舊分。收集完即刻開三格，等你撳 SPIN 先轉。三格各自抽 5 至 60 倍注碼，三個數字相加後派畀每個已中位置，唔會扣重轉次數。可重複收集，填滿外圍 14 格得 GRAND。',free:'6 局。中間三列有機會揭開額外黑豹或 WILD。再中 3 粒星加 6 局。'},
  {name:'Ruby Hearts',bg:'palace',color:'#7c1247',dark:'#230421',tile:'紅心',bonus:'HEART BLOOM',desc:'每粒心獨立有 1.2% 機會直接入場，6 粒或以上必入。由 0 粒心開始。右邊四輪停晒先揭分，左邊每個未開嘅格每轉獨立有 12% 機會開出加成。左邊同一橫行嘅倍數或獎項會套用喺今轉每粒新心。倍數乘今次分值，獎項就加相應分數。逐格加上上盤，完場先加總。填滿 12 格得 GRAND。',free:'5 局。中間三列新出現嘅 WILD 會一直鎖住，每個加送 1 局。'}
 ];
 const paths=['11111','00000','22222','01210','21012','00100','22122','11011','11211','01110','21112','10001','12221','01010','21212','10101','12121','00200','22022','02120'].map(p=>Array.from(p,Number));
@@ -124,11 +124,16 @@ function resolveSpin(g,bet,a,free,sticky=[],draw=Math.random,lines=paths.length)
   if(g===2){
    const x=draw();
    if(x<rates.split+rates.red){
-    splits.push({i,red:x<rates.red});features++
+    splits.push({i,red:x<rates.red,draw:x})
    }
   }
   if(heartLottery&&draw()<rates.heart)directHearts.push(i)
  });
+ // Lowest draw wins a tie without favouring the leftmost reel. Red beats ordinary.
+ if(g===2&&splits.length){
+  const {i,red}=splits.reduce((a,b)=>a.draw<=b.draw?a:b);
+  splits.splice(0,splits.length,{i,red});features++
+ }
  const red=splits.some(s=>s.red);
  const trigger=features>=threshold(g)||red||directHearts.length>0;
  let add=free&&g===1?[0,1,2,4][Math.min(stars,3)]:(stars>=3?[5,4,6,5][g]:0);
@@ -162,7 +167,7 @@ function blankTurn(b){
  b.collect=0;b.collected=0;b.roll=[];b.targets=[];b.tree=[];b.newRows=[];b.focus=false
 }
 function startBonus(g,bet,a,pool=basePool,unit=1){
- const b={version:3,g,bet,unit,left:3,v:Array(g===3?12:15).fill(0),bank:0,stage:0,diamondAt:-1,charges:0,blueUnlocked:false,
+ const b={version:3,g,bet,unit,left:3,v:Array(g===3?12:15).fill(0),bank:0,stage:0,diamondAt:-1,hitTurns:0,charges:0,blueUnlocked:false,
   multi:[1,1,1],coins:[],power:false,heldValue:0,heldTier:"",gate:g===0?12+rand(3):-1,jack:false,paidPools:{},turn:0,pool:{...pool}};
  blankTurn(b);
  if(g===1)a.forEach((s,i)=>{if(s===0)placeBull(b,i)});
@@ -225,12 +230,16 @@ function bull(b){
   return
  }
  const snapshot=sum(b.v);
- const rate=b.charges?.055:openingRate(b.v.filter(v=>!v).length);
+ // Count distinct collecting stops separately from the number of bulls collected.
+ const open=b.v.filter(v=>!v).length;
+ const followUp=open>1?Math.min(.16,1-Math.pow(.54,1/open)):0;
+ const rate=!b.charges?openingRate(open):b.hitTurns===1?followUp:.055;
  const incoming=[];
- let left=b.v.filter(v=>!v).length;
+ let left=open;
  for(let i=0;i<15;i++)if(!b.v[i]&&Math.random()<(left===1?lastRate:rate)){
   incoming.push(i);left--
  }
+ if(incoming.length)b.hitTurns=(b.hitTurns??(b.charges?1:0))+1;
  b.collect=snapshot;b.collected=incoming.length*snapshot;
  // Qualify only from diamonds that existed BEFORE this stop.
  if(incoming.length&&b.diamondAt>=0)b.blueUnlocked=true;
@@ -262,16 +271,17 @@ function hearts(b){
  if(b.v.every(Boolean))jackpot(b,'GRAND')
 }
 function canEnterBlue(b){return b.g===1&&!b.stage&&b.charges>0&&b.blueUnlocked===true}
-function pantherPrize(b){
+const drumFaces=[[.25,5],[.48,8],[.77,10],[.91,15],[.975,20],[.997,30],[1,50]];
+function pantherPrize(b,drum=false){
  const tier=weighted([[.001,'MAXI'],[.005,'MAJOR'],[.025,'MINI'],[1,'']]);
- if(!tier)return prize(b);
+ if(!tier)return drum?b.bet*weighted(drumFaces):prize(b);
  b.notes.push(tier);return awards[2][tier]*b.bet
 }
 function hunt(b){
  const rate=b.coins.length?.078:openingRate(14);
  for(let i=0;i<15;i++)if(i!==7&&!b.coins.includes(i)&&Math.random()<(b.coins.length===13?lastRate:rate)){b.coins.push(i);b.lit.push(i)}
  const cat=!b.heldValue&&(b.power||Math.random()<.115);
- if(cat&&!b.lit.length){b.power=true;b.notes.push('黑豹等候新格');return}
+ if(cat&&!b.lit.length){b.power=true;return}
  if(cat){
   b.focus=true;b.power=false;b.collected=sum(b.v);b.bank+=b.collected;
   b.v.fill(0);b.targets=b.coins.slice();b.awaitDrums=true;
@@ -283,7 +293,7 @@ function hunt(b){
   if(!b.targets.length){
    if(!b.heldValue)b.heldTier=b.notes.pop()||'';
    b.heldValue=value;
-   b.notes.push('中央 '+value+' 等候新豹');
+
    return
   }
   if(b.heldTier)b.notes.push(b.heldTier);
@@ -296,7 +306,7 @@ function hunt(b){
 function rollDrums(b){
  if(b.g!==2||!b.awaitDrums)return;
  b.awaitDrums=false;b.notes=[];b.rewards={};
- b.roll=arr(3,()=>pantherPrize(b));
+ b.roll=arr(3,()=>pantherPrize(b,true));
  const value=sum(b.roll);
  for(const i of b.targets)b.v[i]=value;
  b.notes.push('每格 +'+value+'　共 '+b.targets.length+' 格')

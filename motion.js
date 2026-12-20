@@ -303,7 +303,7 @@ async function collectBulls(old,next){
 }
 function drum(i){return reels.querySelector('[data-drum="'+i+'"]')}
 function spinDrums(b){
- for(let i=0;i<3;i++)drum(i).innerHTML='<div style="animation-delay:-'+i*.09+'s">'+[1,3,2,1].map(x=>'<span>'+fmt(x*b.bet)+'</span>').join('')+'</div>';
+ for(let i=0;i<3;i++)drum(i).innerHTML='<div style="animation-delay:-'+i*.09+'s">'+[[5,15,10,5],[8,10,20,8],[10,5,15,10]][i].map(x=>fmt(x*b.bet)).map(txt=>'<span style="font-size:'+fitValue(txt,4.6,26)+'cqw">'+txt+'</span>').join('')+'</div>';
  drum(3).textContent='?'
 }
 async function pantherShow(old,next){
@@ -334,7 +334,7 @@ async function pantherShow(old,next){
  if(next.targets.length){
   if(old.heldValue){
    origin.classList.remove('holding');origin.innerHTML=centerFace(next);flare(origin);
-   showStatus('派發保留分數　'+fmt(old.heldValue)+' × '+next.targets.length);await beat(230)
+   showStatus('每格 +'+fmt(old.heldValue)+' × '+next.targets.length);await beat(230)
   }
   if(next.roll.length===1)await beat(385);
   pulse(origin,'#9cfff8',610);burst(origin,16);

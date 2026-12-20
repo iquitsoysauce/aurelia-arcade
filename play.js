@@ -60,6 +60,7 @@ try{
  if(bonus&&bonus.version!==3)bonus=upgradeBonus(bonus);
  if(bonus?.g===1){
   bonus.diamondAt=bonus.diamondAt??bonus.d?.[0]??-1;
+  bonus.hitTurns??=Math.min(2,bonus.charges||0);
   delete bonus.d
  }
  if(bonus?.g===2&&bonus.heldValue==null){
@@ -68,6 +69,7 @@ try{
  }
  if(!validBoard(g,board))board=initial;
  else lastSplits=(Array.isArray(v.lastSplits)?v.lastSplits:[]).filter(s=>s&&Number.isInteger(s.i)&&((g===2&&board[s.i]===0)||(g===1&&board[s.i]===9&&s.i>=9&&s.i<12)));
+ if(g===2&&lastSplits.length>1)lastSplits=[lastSplits.find(s=>s.red)||lastSplits[0]];
  }
 }catch{}
 function save(){if(busy)return;try{localStorage.setItem('aurelia:2',JSON.stringify({currency:"AUD",denom,wager:stake(),pools,lastSplits,freeTotal,credit,ix,g,fast,sound,board,free,sticky,bonus,strong,roundWin,pending,choice,win}))}catch{}}
@@ -116,7 +118,7 @@ function refresh(){
 }
 const autoIcon=$('auto').innerHTML;
 function showStatus(msg){
- if(!msg&&bonus?.heldValue)msg='中央 '+fmt(bonus.heldValue)+' 等候新豹';
+
  if(bonus?.awaitDrums&&!busy)msg='撳 SPIN 轉三格　唔扣重轉次數';
  let s=msg||(bonus?(bonus.stage?'鑽石奔馳':'獎勵重轉')+'　剩餘 '+bonus.left+' 次':free?'免費遊戲　剩餘 '+free+' 局':img(0)+' × 6 觸發獎勵重轉　 '+img(9)+' × 3 觸發免費遊戲');
  $('ribbon').innerHTML=s;
@@ -185,7 +187,7 @@ function bullFace(b,i){
 function centerFace(b){
  if(b.power||b.focus)return img(0);
  const value=b.heldValue||sum(b.roll);
- return '<b style="font-size:'+fitValue(fmt(value),6.2)+'cqw">'+(value?fmt(value):'?')+'</b>'+(b.heldValue?'<small class="holdValue">保留</small>':'')
+ return '<b style="font-size:'+fitValue(fmt(value),6.2)+'cqw">'+(value?fmt(value):'?')+'</b>'
 }
 function featureTile(b,i,below){
  const blue=g===1&&!b.stage&&b.diamondAt===i,got=b.lit.includes(i),stored=g===2?b.coins.includes(i):b.v[i]>0;

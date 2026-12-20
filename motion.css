@@ -208,8 +208,8 @@ body[data-game="3"]{--light:#ffc1db;--accent:#ff3d86;--shade:#80113b}
 .numberBoard .bonusGrid .cell.locked:not(.diamond),.numberBoard .bonusGrid .cell.fresh{background:radial-gradient(ellipse,#125672,#061027);box-shadow:inset 0 0 1.2cqw #5ecafa}
 .numberBoard .bonusGrid .diamondNumber,.numberBoard .bonusGrid .cell.rollingCell>div>b{color:#d8fbff;font-family:Arial,sans-serif;font-size:4cqw;font-weight:900;letter-spacing:-.045em;-webkit-text-stroke:.28cqw #002750;text-shadow:0 .25cqw .15cqw #06122c,0 0 .8cqw #37dfff8c}
 .bonusGrid .cell.center.holding{background:radial-gradient(ellipse,#11585c,#051325);box-shadow:inset 0 0 1.6cqw #72ffe2;border:1px solid #a6ffef}
-.bonusGrid .cell.center.holding>b{transform:translateY(-1.25cqw)}
-.bonusGrid .holdValue{position:absolute;bottom:8%;color:#a8fff2;font:800 2cqw/1.1 'Segoe UI',sans-serif;letter-spacing:.3cqw}
+
+
 .bullBoard .bonusGrid .cell.diamond{background:radial-gradient(ellipse,#058eaa,#041332);box-shadow:inset 0 0 1.4cqw #32e9ff}
 .bullBoard .cell.diamond .tokenFace img{height:91%;width:91%;max-width:96%}
 .bullBoard .bonusGrid .cell.slam>.tokenFace{animation:stamp .36s ease-out}
